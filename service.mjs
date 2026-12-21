@@ -26,15 +26,26 @@ function publicIssue(issue, pages = []) {
   };
 }
 
+// 走查台要求问题级请求都声明所属批次（专案）；批次对不上时服务端会拒绝，防止误操作别的专案。
+function withBatch(path, batchId) {
+  const id = Number(batchId);
+  if (!Number.isInteger(id) || id <= 0) throw new Error('缺少 batch_id：请先用 list_batches 确认问题所属批次');
+  return `${path}${path.includes('?') ? '&' : '?'}batch_id=${id}`;
+}
+
 export function createWalkthroughService(api) {
   async function batch(batchId) {
     return api.get(`/api/batches/${Number(batchId)}`);
   }
 
-  async function issueContext(issueId) {
-    const issue = await api.get(`/api/issues/${Number(issueId)}`);
+  async function issueContext(issueId, batchId) {
+    const issue = await api.get(withBatch(`/api/issues/${Number(issueId)}`, batchId));
     const parent = await batch(issue.batch_id);
     return { issue, batch: parent, pages: parent.pages || [] };
+  }
+
+  async function updateStatus(issueId, batchId, body) {
+    return api.post(withBatch(`/api/issues/${Number(issueId)}/status`, batchId), body);
   }
 
   return {
@@ -65,8 +76,8 @@ export function createWalkthroughService(api) {
       };
     },
 
-    async getIssue({ issue_id }) {
-      const context = await issueContext(issue_id);
+    async getIssue({ issue_id, batch_id }) {
+      const context = await issueContext(issue_id, batch_id);
       const detail = publicIssue(context.issue, context.pages);
       return {
         ...detail,
@@ -80,37 +91,37 @@ export function createWalkthroughService(api) {
       };
     },
 
-    async getIssueEvidence({ issue_id, evidence_id }) {
-      const context = await issueContext(issue_id);
+    async getIssueEvidence({ issue_id, batch_id, evidence_id }) {
+      const context = await issueContext(issue_id, batch_id);
       const findings = (context.issue.evidence || []).filter((row) => row.kind === 'finding');
       const evidence = evidence_id ? findings.find((row) => row.id === evidence_id) : findings[0];
       if (!evidence) throw new Error(evidence_id ? '找不到这个问题的指定截图' : '这个问题没有走查截图');
-      const image = await api.file(evidence.annotated_path || evidence.original_path);
+      const image = await api.file(withBatch(evidence.annotated_path || evidence.original_path, batch_id));
       return {
         issue: publicIssue(context.issue, context.pages), evidence: { id: evidence.id, caption: evidence.caption || '' }, ...image,
       };
     },
 
-    async startIssue({ issue_id, note = '' }) {
-      const updated = await api.post(`/api/issues/${Number(issue_id)}/status`, {
+    async startIssue({ issue_id, batch_id, note = '' }) {
+      const updated = await updateStatus(issue_id, batch_id, {
         dev_status: '处理中', note: String(note || '').trim().slice(0, 2000), operator: '技术端 AI',
       });
       return { ok: true, issue: issueLabel(updated), status: updated.dev_status };
     },
 
-    async addIssueNote({ issue_id, note }) {
-      const updated = await api.post(`/api/issues/${Number(issue_id)}/status`, {
+    async addIssueNote({ issue_id, batch_id, note }) {
+      const updated = await updateStatus(issue_id, batch_id, {
         note: String(note).trim().slice(0, 4000), operator: '技术端 AI',
       });
       return { ok: true, issue: issueLabel(updated), status: updated.dev_status, note_recorded: true };
     },
 
-    async reportIssueFix({ issue_id, summary, validation = [], reference = '' }) {
+    async reportIssueFix({ issue_id, batch_id, summary, validation = [], reference = '' }) {
       const checks = Array.isArray(validation) ? validation : [validation];
       const lines = [`修正说明：${String(summary).trim()}`];
       if (checks.filter(Boolean).length) lines.push(`验证：${checks.filter(Boolean).map(String).join('；')}`);
       if (String(reference || '').trim()) lines.push(`参考：${String(reference).trim()}`);
-      const updated = await api.post(`/api/issues/${Number(issue_id)}/status`, {
+      const updated = await updateStatus(issue_id, batch_id, {
         dev_status: '已修复待复测', note: lines.join('\n').slice(0, 4000), operator: '技术端 AI',
       });
       return { ok: true, issue: issueLabel(updated), status: updated.dev_status, next: '等待管理者复测' };
