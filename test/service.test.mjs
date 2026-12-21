@@ -32,6 +32,7 @@ test('回报修正固定更新为已修复待复测', async () => {
   const result = await createWalkthroughService(api).reportIssueFix({ issue_id: 8, batch_id: 3, summary: '改为 16px', validation: ['npm test'] });
   assert.equal(result.status, '已修复待复测');
   assert.equal(api.calls[0].path, '/api/issues/8/status?batch_id=3');
+  assert.equal(api.calls[0].body.batch_id, 3);
   assert.equal(api.calls[0].body.dev_status, '已修复待复测');
 });
 
@@ -48,6 +49,9 @@ test('问题级操作缺少 batch_id 时直接报错、不发请求', async () =
   const service = createWalkthroughService(api);
   await assert.rejects(service.getIssue({ issue_id: 8 }), /batch_id/);
   await assert.rejects(service.startIssue({ issue_id: 8 }), /batch_id/);
+  await assert.rejects(service.startIssue({ issue_id: 8, batch_id: Number.MAX_SAFE_INTEGER + 1 }), /batch_id/);
+  await assert.rejects(service.addIssueNote({ issue_id: 8, note: '缺专案' }), /batch_id/);
+  await assert.rejects(service.reportIssueFix({ issue_id: 8, summary: '缺专案' }), /batch_id/);
   assert.equal(api.calls.length, 0);
 });
 

@@ -17,7 +17,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

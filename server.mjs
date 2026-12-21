@@ -80,7 +80,7 @@ export function createWalkthroughMcpServer(service) {
 
   server.registerTool('report_issue_fix', {
     title: '回报修正完成',
-    description: '仅在代码修改并完成验证后调用；记录修正内容并更新为“已修复待复测”。不能替管理者判定复测通过。',
+    description: '仅在代码修改并完成验证后调用；记录修正内容并交由 IT 人员确认，通过后才能交付复测。以服务端返回状态为准，不能代替人工确认或关闭问题。',
     inputSchema: z.object({
       issue_id: z.number().int().positive(),
       batch_id: batchId,

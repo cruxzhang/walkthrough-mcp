@@ -29,7 +29,7 @@ function publicIssue(issue, pages = []) {
 // 走查台要求问题级请求都声明所属批次（专案）；批次对不上时服务端会拒绝，防止误操作别的专案。
 function withBatch(path, batchId) {
   const id = Number(batchId);
-  if (!Number.isInteger(id) || id <= 0) throw new Error('缺少 batch_id：请先用 list_batches 确认问题所属批次');
+  if (!Number.isSafeInteger(id) || id <= 0) throw new Error('缺少有效 batch_id：请先用 list_batches 确认问题所属批次');
   return `${path}${path.includes('?') ? '&' : '?'}batch_id=${id}`;
 }
 
@@ -45,7 +45,7 @@ export function createWalkthroughService(api) {
   }
 
   async function updateStatus(issueId, batchId, body) {
-    return api.post(withBatch(`/api/issues/${Number(issueId)}/status`, batchId), body);
+    return api.post(withBatch(`/api/issues/${Number(issueId)}/status`, batchId), { ...body, batch_id: Number(batchId) });
   }
 
   return {
@@ -124,7 +124,7 @@ export function createWalkthroughService(api) {
       const updated = await updateStatus(issue_id, batch_id, {
         dev_status: '已修复待复测', note: lines.join('\n').slice(0, 4000), operator: '技术端 AI',
       });
-      return { ok: true, issue: issueLabel(updated), status: updated.dev_status, next: '等待管理者复测' };
+      return { ok: true, issue: issueLabel(updated), status: updated.dev_status, next: updated.dev_status === '待IT确认' ? '等待 IT 人员确认修正后交付复测' : '等待专案编辑者或管理者复测' };
     },
   };
 }
