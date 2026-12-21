@@ -7,9 +7,9 @@
       ],
       "env": {
         "WALKTHROUGH_DESK_URL": "https://walkthrough-desk.designer7-hd2017.workers.dev",
-        "WALKTHROUGH_DESK_TOKEN": "REPLACE_WITH_PERSONAL_TOKEN"
+        "WALKTHROUGH_DESK_TOKEN": "REPLACE_WITH_PERSONAL_TOKEN",
+        "WALKTHROUGH_DESK_BATCH_ID": "REPLACE_WITH_PROJECT_ID"
       }
     }
   }
 }
-

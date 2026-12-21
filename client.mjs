@@ -51,8 +51,9 @@ export function createWalkthroughApi({ baseUrl, token, fetchImpl = fetch }) {
   return {
     get: (path) => request(path),
     post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body || {}) }),
-    async file(path) {
-      const response = await fetchImpl(`${root}/files/${String(path).replace(/^\/+/, '')}`, {
+    async file(path, { batchId } = {}) {
+      const query = batchId === undefined ? '' : `?batch_id=${encodeURIComponent(batchId)}`;
+      const response = await fetchImpl(`${root}/files/${String(path).replace(/^\/+/, '')}${query}`, {
         redirect: 'error',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: { Authorization: `Bearer ${secret}` },
@@ -72,4 +73,3 @@ export function createWalkthroughApi({ baseUrl, token, fetchImpl = fetch }) {
     },
   };
 }
-
